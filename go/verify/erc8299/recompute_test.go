@@ -292,6 +292,32 @@ func TestVectorsFile(t *testing.T) {
 					t.Errorf("ComputeSanitizationPipelineHash(%q, %s) = %s, want %s",
 						in.SpecCID, in.RawInputHash, got.Hex(), want.Hex())
 				}
+			case "wyriwe/commitment":
+				var in struct {
+					AgentID    string `json:"agent_id"`
+					ModelHash  string `json:"model_hash"`
+					InputHash  string `json:"input_hash"`
+					OutputHash string `json:"output_hash"`
+					Timestamp  uint64 `json:"timestamp"`
+				}
+				if err := json.Unmarshal(v.Inputs, &in); err != nil {
+					t.Fatalf("unmarshal inputs: %v", err)
+				}
+				var wantHex string
+				if err := json.Unmarshal(v.Expected, &wantHex); err != nil {
+					t.Fatalf("unmarshal expected: %v", err)
+				}
+				got := ComputeCommitmentHash(
+					common.HexToHash(in.AgentID),
+					common.HexToHash(in.ModelHash),
+					common.HexToHash(in.InputHash),
+					common.HexToHash(in.OutputHash),
+					new(big.Int).SetUint64(in.Timestamp),
+				)
+				want := common.HexToHash(wantHex)
+				if got != want {
+					t.Errorf("ComputeCommitmentHash(%+v) = %s, want %s", in, got.Hex(), want.Hex())
+				}
 			default:
 				t.Fatalf("unknown vector step %q", v.Step)
 			}
