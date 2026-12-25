@@ -22,6 +22,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"math/big"
 	"sort"
 	"strings"
 
@@ -43,10 +44,12 @@ func ComputeRawInputHash(rawInput []byte) common.Hash {
 }
 
 // ComputeSanitizationPipelineHash computes
-// sanitizationPipelineHash = keccak256(utf8(cid) || rawInputHash)
+// sanitizationPipelineHash = keccak256(utf8(sanitization_spec_uri) || rawInputHash)
 // (ERC-8299 §46) — the second step of the WYRIWE triple-hash construction.
 //
-// The spec CID is converted to UTF-8 bytes, concatenated with the
+// The cid argument is the full sanitization spec URI, including the ipfs://
+// prefix, which is part of the preimage. The parameter name is kept for
+// compatibility. The URI is converted to UTF-8 bytes, concatenated with the
 // rawInputHash bytes (the plan's `append(rawHash[:], innerHash...)`
 // pattern), and hashed. Keccak-256 never fails, so the function returns a
 // single value rather than (result, error), and never panics.
@@ -151,4 +154,29 @@ func jcsString(v string) string {
 	enc.SetEscapeHTML(false)
 	_ = enc.Encode(v)
 	return strings.TrimSuffix(buf.String(), "\n")
+}
+
+// ComputeCommitmentHash computes
+// commitmentHash = keccak256(abi.encode(agentId, modelHash, inputHash, outputHash, timestamp))
+// (ERC-8299 §3 and verification check 2). The four hashes are bytes32 words,
+// and the timestamp is a uint256 word in big-endian form, so the preimage is
+// exactly the 160-byte abi.encode output of those five static values.
+//
+// timestamp must be non-negative and fit in 256 bits. A nil or out-of-range
+// value makes the function panic, because the attestation would be invalid.
+//
+// Golden vector (ERC-8299 Case 1 and Case 3 values): agentId 860, modelHash
+// keccak256("example-model-manifest"), inputHash = rawInputHash of Case 1,
+// outputHash keccak256("approved: 1 ETH to 0xABCD..."), timestamp 1790000000 =
+// 0xea3f7e0187df96ebedda5760f1abc6cbe1d2ed58753a6a4ed8035d7458d0c437.
+func ComputeCommitmentHash(agentId, modelHash, inputHash, outputHash common.Hash, timestamp *big.Int) common.Hash {
+	buf := make([]byte, 0, 5*common.HashLength)
+	buf = append(buf, agentId[:]...)
+	buf = append(buf, modelHash[:]...)
+	buf = append(buf, inputHash[:]...)
+	buf = append(buf, outputHash[:]...)
+	var ts [common.HashLength]byte
+	timestamp.FillBytes(ts[:])
+	buf = append(buf, ts[:]...)
+	return crypto.Keccak256Hash(buf)
 }

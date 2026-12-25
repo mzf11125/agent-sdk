@@ -19,7 +19,8 @@ type WyriweAttestation struct {
 	SanitizationPipelineHash common.Hash    // keccak256(utf8(spec_cid) || rawInputHash)
 	InputHash                common.Hash    // keccak256(sanitized_input); equals rawInputHash under the identity sentinel
 	OutputHash               common.Hash    // keccak256(model_output)
-	Timestamp                *big.Int       // unix timestamp of execution
+	CommitmentHash           common.Hash    // keccak256(abi.encode(agentId, modelHash, inputHash, outputHash, timestamp))
+	Timestamp                *big.Int       // Unix seconds at which the attestation was signed
 }
 
 // JudgmentExecutionAttestation mirrors the

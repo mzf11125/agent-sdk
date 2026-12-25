@@ -6,6 +6,7 @@ from eth_utils import keccak
 from web3 import Web3
 
 from agent_sdk.verify.erc8299.client import JudgmentExecutionClient, WyriweAttestationClient
+from agent_sdk.verify.erc8299.recompute import compute_commitment_hash
 
 
 def _make_clients(deploy_contracts, anvil_rpc_url, anvil_account):
@@ -34,11 +35,16 @@ class TestWyriweAttestationClient:
         input_hash = Web3.keccak(text="sanitized input")
         output_hash = Web3.keccak(text="model output")
         timestamp = now
+        commitment_hash = bytes.fromhex(
+            compute_commitment_hash(
+                agent_id.hex(), model_hash.hex(), input_hash.hex(), output_hash.hex(), timestamp
+            )[2:]
+        )
 
         # Encode as a tuple to match Solidity's abi.encode(struct)
         encoded = encode(
-            ["(bytes32,address,bytes32,bytes32,bytes32,bytes32,bytes32,uint256)"],
-            [(agent_id, registry, model_hash, raw_input_hash, sanitization_pipeline_hash, input_hash, output_hash, timestamp)],
+            ["(bytes32,address,bytes32,bytes32,bytes32,bytes32,bytes32,bytes32,uint256)"],
+            [(agent_id, registry, model_hash, raw_input_hash, sanitization_pipeline_hash, input_hash, output_hash, commitment_hash, timestamp)],
         )
         valid_signature = keccak(encoded)
 
@@ -50,6 +56,7 @@ class TestWyriweAttestationClient:
             "sanitizationPipelineHash": sanitization_pipeline_hash,
             "inputHash": input_hash,
             "outputHash": output_hash,
+            "commitmentHash": commitment_hash,
             "timestamp": timestamp,
         }
 

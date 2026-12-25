@@ -15,6 +15,7 @@ export const wyriweAttestationAbi = [
           { name: 'sanitizationPipelineHash', type: 'bytes32' },
           { name: 'inputHash', type: 'bytes32' },
           { name: 'outputHash', type: 'bytes32' },
+          { name: 'commitmentHash', type: 'bytes32' },
           { name: 'timestamp', type: 'uint256' },
         ],
       },

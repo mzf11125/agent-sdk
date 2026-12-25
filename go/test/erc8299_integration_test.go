@@ -56,6 +56,7 @@ func TestERC8299WyriweAttestationVerify(t *testing.T) {
 		SanitizationPipelineHash: crypto.Keccak256Hash([]byte("sanitization pipeline")),
 		InputHash:                crypto.Keccak256Hash([]byte("sanitized input")),
 		OutputHash:               crypto.Keccak256Hash([]byte("model output")),
+		CommitmentHash:           erc8299.ComputeCommitmentHash(crypto.Keccak256Hash([]byte("agent-1")), crypto.Keccak256Hash([]byte("model-v1")), crypto.Keccak256Hash([]byte("sanitized input")), crypto.Keccak256Hash([]byte("model output")), big.NewInt(1000000)),
 		Timestamp:                big.NewInt(1000000),
 	}
 
@@ -156,6 +157,7 @@ func wyriweSignature(t *testing.T, a erc8299.WyriweAttestation) []byte {
 		{Name: "sanitizationPipelineHash", Type: "bytes32"},
 		{Name: "inputHash", Type: "bytes32"},
 		{Name: "outputHash", Type: "bytes32"},
+		{Name: "commitmentHash", Type: "bytes32"},
 		{Name: "timestamp", Type: "uint256"},
 	})
 	if err != nil {

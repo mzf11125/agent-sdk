@@ -49,14 +49,15 @@ system, err := client.ProofSystem(ctx)
 
 ## Layer 2 — Pure recompute
 
-Four deterministic computations reproducible off-chain from public inputs.
+Five deterministic computations reproducible off-chain from public inputs.
 L1-L3 are keccak256-based; the L4 layer is sha256-based — see the doc
 comments in `recompute.go` for why.
 
 **L1-L3 (keccak256):**
 
 - **`ComputeRawInputHash(rawInput []byte) common.Hash`** — `rawInputHash = keccak256(raw_user_input)` (ERC-8299 §45). Golden vector: `ComputeRawInputHash([]byte("hello"))` —> `0x1c8aff950685c2ed4bc3174f3472287b56d9517b9c948127319a09a7a36deac8`.
-- **`ComputeSanitizationPipelineHash(cid string, rawInputHash common.Hash) common.Hash`** — `sanitizationPipelineHash = keccak256(utf8(cid) || rawInputHash)` (ERC-8299 §46): the CID UTF-8 bytes concatenated with the raw-input-hash bytes, then hashed. Golden vector: `ComputeSanitizationPipelineHash("ipfs://QmTest", 0x1c8a…deac8)` —> `0xb9b571ee6d24c3fcd09fcca0811099b00920d274d0a4b2612531201b8a6f35c1` (recompute-kit conformance `wyriwe/raw`, `wyriwe/pipeline` also cross-verified against the TS, Python and Rust SDKs).
+- **`ComputeCommitmentHash(agentId, modelHash, inputHash, outputHash common.Hash, timestamp *big.Int) common.Hash`** — `commitmentHash = keccak256(abi.encode(agentId, modelHash, inputHash, outputHash, timestamp))` (ERC-8299 §3, verification check 2). Golden vector: the Case 1 and Case 3 values give `0xea3f7e0187df96ebedda5760f1abc6cbe1d2ed58753a6a4ed8035d7458d0c437`.
+- **`ComputeSanitizationPipelineHash(cid string, rawInputHash common.Hash) common.Hash`** — `sanitizationPipelineHash = keccak256(utf8(sanitization_spec_uri) || rawInputHash)` (ERC-8299 §46). The `cid` argument is the full URI with its `ipfs://` prefix, which is part of the preimage. The name is kept for compatibility. The URI UTF-8 bytes concatenated with the raw-input-hash bytes, then hashed. Golden vector: `ComputeSanitizationPipelineHash("ipfs://QmTest", 0x1c8a…deac8)` —> `0xb9b571ee6d24c3fcd09fcca0811099b00920d274d0a4b2612531201b8a6f35c1` (recompute-kit conformance `wyriwe/raw`, `wyriwe/pipeline` also cross-verified against the TS, Python and Rust SDKs).
 
 **L4 (sha256, cross-lane vectors in `testkit/vectors/erc8299-l4.vectors.json`):**
 

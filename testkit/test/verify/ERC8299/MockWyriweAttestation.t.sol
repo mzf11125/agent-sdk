@@ -17,6 +17,11 @@ contract MockWyriweAttestationTest is Test {
     bytes32 public constant OUTPUT_HASH = keccak256("output");
     uint256 public constant TIMESTAMP = 1000000;
 
+    /// @dev ERC-8299 Section 3: keccak256(abi.encode(agentId, modelHash, inputHash, outputHash, timestamp)).
+    function _commitmentHash() internal pure returns (bytes32) {
+        return keccak256(abi.encode(AGENT_ID, MODEL_HASH, INPUT_HASH, OUTPUT_HASH, TIMESTAMP));
+    }
+
     function setUp() public {
         wyriwe = new MockWyriweAttestation();
     }
@@ -34,6 +39,7 @@ contract MockWyriweAttestationTest is Test {
             sanitizationPipelineHash: SANITIZATION_PIPELINE_HASH,
             inputHash: INPUT_HASH,
             outputHash: OUTPUT_HASH,
+            commitmentHash: _commitmentHash(),
             timestamp: TIMESTAMP
         });
 
@@ -52,6 +58,7 @@ contract MockWyriweAttestationTest is Test {
             sanitizationPipelineHash: SANITIZATION_PIPELINE_HASH,
             inputHash: INPUT_HASH,
             outputHash: OUTPUT_HASH,
+            commitmentHash: _commitmentHash(),
             timestamp: TIMESTAMP
         });
 

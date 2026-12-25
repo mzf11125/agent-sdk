@@ -40,6 +40,7 @@ export class WyriweAttestationClient {
           attestation.sanitizationPipelineHash,
           attestation.inputHash,
           attestation.outputHash,
+          attestation.commitmentHash,
           attestation.timestamp,
         ],
         signature,

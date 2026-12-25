@@ -13,7 +13,7 @@ For this reason, both clients expose `verify()` as a **read-only simulated call*
 | `IWyriweAttestation` | L3 — input provenance | `WyriweAttestationClient` |
 | `IJudgmentExecutionAttestation` | L4 — judgment chain-of-custody | `JudgmentExecutionClient` |
 
-Both share the same EIP-712 domain (`ERC8004AttestationGateway` / v1) by design — see the ERC's README.
+Both use the WYRIWE EIP-712 domain (`name = "WyriweAttestation"`, `version = "1"`, `chainId` of the registry's chain, `verifyingContract = registry`, ERC-8299 Section 4).
 
 ## API
 
@@ -37,6 +37,8 @@ Even beyond the on-chain `verify()`, two deterministic computations can be repro
 
 2. **`computeSanitizationPipelineHash(specCid, rawInputHash)`** — `sanitization_pipeline_hash = keccak256(utf8(cid) || raw_input_hash)` (ERC-8299 Section 46). Golden vector: `spec_cid: "ipfs://QmccvoM6aRVgZ2dtFWvT6Wm3DmTvoAUHHotK7uQufnStVR"`, `raw_input_hash: "0x1c8aff950685c2ed4bc3174f3472287b56d9517b9c948127319a09a7a36deac8"` → `"0x5798efed4aa92f96a0622fc30268042b067294bdb5fd06f599bf8d84fd5d734b"`.
 
-These live in `recompute.ts` and are tested against golden conformance vectors from `recompute-kit/conformance/agent-flow.vectors.json` (steps `wyriwe/raw` and `wyriwe/pipeline`). The recompute tests are pure function calls with no RPC, no anvil, and no deployed contract.
+3. **`computeCommitmentHash(agentId, modelHash, inputHash, outputHash, timestamp)`** — `commitmentHash = keccak256(abi.encode(agentId, modelHash, inputHash, outputHash, timestamp))` (ERC-8299 Section 3, verification check 2). Golden vector: the Case 1 and Case 3 values give `"0xea3f7e0187df96ebedda5760f1abc6cbe1d2ed58753a6a4ed8035d7458d0c437"`.
+
+These live in `recompute.ts` and are tested against golden vectors from `testkit/vectors/erc8299-wyriwe.vectors.json` (steps `wyriwe/raw`, `wyriwe/pipeline` and `wyriwe/commitment`), which include the ERC-8299 Case 1 and Case 2 values. The recompute tests are pure function calls with no RPC, no anvil, and no deployed contract.
 
 See `recompute.ts` for the implementation and `test/verify/ERC8299/recompute.test.ts` for tests.

@@ -4,6 +4,7 @@ import { privateKeyToAccount } from 'viem/accounts'
 import { WyriweAttestationClient } from '../../../src/verify/ERC8299/wyriweAttestationClient.js'
 import { JudgmentExecutionClient } from '../../../src/verify/ERC8299/judgmentExecutionClient.js'
 import { ANVIL_RPC_URL, deployContracts, getAnvilAccount } from '../../setup/deploy.js'
+import { computeCommitmentHash } from '../../../src/verify/ERC8299/recompute.js'
 
 describe('ERC-8299 verify clients', () => {
   let wyriweClient: WyriweAttestationClient
@@ -33,6 +34,7 @@ describe('ERC-8299 verify clients', () => {
       const inputHash = keccak256(toHex('sanitized input'))
       const outputHash = keccak256(toHex('model output'))
       const timestamp = BigInt(Math.floor(Date.now() / 1000))
+      const commitmentHash = computeCommitmentHash(agentId, modelHash, inputHash, outputHash, timestamp)
 
       // Encode as a tuple to match Solidity's abi.encode(struct)
       const encoded = encodeAbiParameters(
@@ -47,16 +49,17 @@ describe('ERC-8299 verify clients', () => {
               { type: 'bytes32' },
               { type: 'bytes32' },
               { type: 'bytes32' },
+              { type: 'bytes32' },
               { type: 'uint256' },
             ],
           },
         ],
-        [[agentId, registry, modelHash, rawInputHash, sanitizationPipelineHash, inputHash, outputHash, timestamp]],
+        [[agentId, registry, modelHash, rawInputHash, sanitizationPipelineHash, inputHash, outputHash, commitmentHash, timestamp]],
       )
       const validSignature = keccak256(encoded)
 
       const result = await wyriweClient.verify(
-        { agentId, registry, modelHash, rawInputHash, sanitizationPipelineHash, inputHash, outputHash, timestamp },
+        { agentId, registry, modelHash, rawInputHash, sanitizationPipelineHash, inputHash, outputHash, commitmentHash, timestamp },
         validSignature,
       )
       expect(result).toBe(true)
@@ -64,7 +67,7 @@ describe('ERC-8299 verify clients', () => {
       // Invalid signature (random bytes)
       const invalidSignature = ('0x' + 'ff'.repeat(32)) as `0x${string}`
       const invalidResult = await wyriweClient.verify(
-        { agentId, registry, modelHash, rawInputHash, sanitizationPipelineHash, inputHash, outputHash, timestamp },
+        { agentId, registry, modelHash, rawInputHash, sanitizationPipelineHash, inputHash, outputHash, commitmentHash, timestamp },
         invalidSignature,
       )
       expect(invalidResult).toBe(false)

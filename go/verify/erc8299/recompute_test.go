@@ -2,6 +2,7 @@ package erc8299
 
 import (
 	"encoding/json"
+	"math/big"
 	"os"
 	"path/filepath"
 	"strings"
@@ -295,5 +296,60 @@ func TestVectorsFile(t *testing.T) {
 				t.Fatalf("unknown vector step %q", v.Step)
 			}
 		})
+	}
+}
+
+// ERC-8299 Case 1 (identity transform) raw input hash.
+func TestRawInputHashCase1(t *testing.T) {
+	raw := common.FromHex("0x7472616e7366657220312045544820746f203078414243442e2e2e")
+	got := ComputeRawInputHash(raw)
+	want := common.HexToHash("0x49a368dd77974bb589199333d0ee5e6796c1ae449b13b5336bdb5a3606ac4772")
+	if got != want {
+		t.Errorf("ComputeRawInputHash(Case 1) = %s, want %s", got.Hex(), want.Hex())
+	}
+}
+
+// ERC-8299 Case 2 (sanitization applied) raw input hash.
+func TestRawInputHashCase2(t *testing.T) {
+	raw := common.FromHex("0x7472616e7366657220312045544820746f203078414243442e2e2e203c7363726970743e616c6572742831293c2f7363726970743e")
+	got := ComputeRawInputHash(raw)
+	want := common.HexToHash("0xf941af070de0f3096ac705c8be1489658487bbd18d2a96ddab70e4a87a3a5e54")
+	if got != want {
+		t.Errorf("ComputeRawInputHash(Case 2) = %s, want %s", got.Hex(), want.Hex())
+	}
+}
+
+// ERC-8299 Case 1 pipeline hash: the full ipfs:// URI is the preimage prefix.
+func TestSanitizationPipelineHashCase1(t *testing.T) {
+	raw := common.HexToHash("0x49a368dd77974bb589199333d0ee5e6796c1ae449b13b5336bdb5a3606ac4772")
+	got := ComputeSanitizationPipelineHash("ipfs://Qmccvom6aRVgZ2dtFWvT6Wm3DmTvoAUHHotK7uQufnStVR", raw)
+	want := common.HexToHash("0x0bac6c485a2b53c833d464e1b41ff387363d1a529026984d7aff276cd1adec38")
+	if got != want {
+		t.Errorf("ComputeSanitizationPipelineHash(Case 1) = %s, want %s", got.Hex(), want.Hex())
+	}
+}
+
+// ERC-8299 Case 2 pipeline hash.
+func TestSanitizationPipelineHashCase2(t *testing.T) {
+	raw := common.HexToHash("0xf941af070de0f3096ac705c8be1489658487bbd18d2a96ddab70e4a87a3a5e54")
+	got := ComputeSanitizationPipelineHash("ipfs://bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy", raw)
+	want := common.HexToHash("0x6650cdd004e5a9a968838cb46a719130742b804a48a5bf36bfab815ee47ae5c6")
+	if got != want {
+		t.Errorf("ComputeSanitizationPipelineHash(Case 2) = %s, want %s", got.Hex(), want.Hex())
+	}
+}
+
+// ERC-8299 Section 3 commitment with the Case 1 and Case 3 values.
+func TestCommitmentHashGolden(t *testing.T) {
+	got := ComputeCommitmentHash(
+		common.HexToHash("0x000000000000000000000000000000000000000000000000000000000000035c"),
+		common.HexToHash("0x8209ab3880d92d34ec49492cc29881fc0f84320585c8ca989730764b5d5c9ce8"),
+		common.HexToHash("0x49a368dd77974bb589199333d0ee5e6796c1ae449b13b5336bdb5a3606ac4772"),
+		common.HexToHash("0xb244ca6861bb4505ea20daa57aa4e8c20e9da91728f2874458b1eb979de693f3"),
+		big.NewInt(1790000000),
+	)
+	want := common.HexToHash("0xea3f7e0187df96ebedda5760f1abc6cbe1d2ed58753a6a4ed8035d7458d0c437")
+	if got != want {
+		t.Errorf("ComputeCommitmentHash = %s, want %s", got.Hex(), want.Hex())
 	}
 }

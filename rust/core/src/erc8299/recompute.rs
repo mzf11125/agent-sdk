@@ -2,7 +2,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 use alloy_primitives::hex;
-use alloy_primitives::{keccak256, FixedBytes};
+use alloy_primitives::{keccak256, FixedBytes, U256};
 use sha2::{Digest, Sha256};
 
 /// ERC-8299 §45: raw_input_hash = keccak256(raw_user_input)
@@ -10,7 +10,10 @@ pub fn compute_raw_input_hash(raw_user_input: &[u8]) -> FixedBytes<32> {
     keccak256(raw_user_input)
 }
 
-/// ERC-8299 §46: sanitization_pipeline_hash = keccak256(utf8(cid) || raw_input_hash)
+/// ERC-8299 §46: sanitization_pipeline_hash = keccak256(utf8(sanitization_spec_uri) || raw_input_hash)
+///
+/// `cid` is the full sanitization spec URI, including the ipfs:// prefix, which
+/// is part of the preimage. The parameter name is kept for compatibility.
 pub fn compute_sanitization_pipeline_hash(
     cid: &str,
     raw_input_hash: FixedBytes<32>,
@@ -18,6 +21,28 @@ pub fn compute_sanitization_pipeline_hash(
     let mut buf = Vec::with_capacity(cid.len() + 32);
     buf.extend_from_slice(cid.as_bytes());
     buf.extend_from_slice(raw_input_hash.as_slice());
+    keccak256(&buf)
+}
+
+/// ERC-8299 §3 and verification check 2:
+/// commitmentHash = keccak256(abi.encode(agentId, modelHash, inputHash, outputHash, timestamp)).
+/// The five values are encoded as bytes32, bytes32, bytes32, bytes32, uint256.
+///
+/// Golden vector (ERC-8299 Case 1 and Case 3 values) is pinned in the golden
+/// vector test and in testkit/vectors/erc8299-wyriwe.vectors.json.
+pub fn compute_commitment_hash(
+    agent_id: FixedBytes<32>,
+    model_hash: FixedBytes<32>,
+    input_hash: FixedBytes<32>,
+    output_hash: FixedBytes<32>,
+    timestamp: u64,
+) -> FixedBytes<32> {
+    let mut buf = Vec::with_capacity(5 * 32);
+    buf.extend_from_slice(agent_id.as_slice());
+    buf.extend_from_slice(model_hash.as_slice());
+    buf.extend_from_slice(input_hash.as_slice());
+    buf.extend_from_slice(output_hash.as_slice());
+    buf.extend_from_slice(&U256::from(timestamp).to_be_bytes::<32>());
     keccak256(&buf)
 }
 
@@ -263,6 +288,19 @@ mod golden_vector_tests {
                         fixed_bytes32(v["inputs"]["raw_input_hash"].as_str().unwrap());
                     assert_eq!(
                         compute_sanitization_pipeline_hash(cid, raw_input_hash),
+                        fixed_bytes32(v["expected"].as_str().unwrap())
+                    );
+                }
+                "wyriwe/commitment" => {
+                    let inputs = &v["inputs"];
+                    assert_eq!(
+                        compute_commitment_hash(
+                            fixed_bytes32(inputs["agent_id"].as_str().unwrap()),
+                            fixed_bytes32(inputs["model_hash"].as_str().unwrap()),
+                            fixed_bytes32(inputs["input_hash"].as_str().unwrap()),
+                            fixed_bytes32(inputs["output_hash"].as_str().unwrap()),
+                            inputs["timestamp"].as_u64().unwrap(),
+                        ),
                         fixed_bytes32(v["expected"].as_str().unwrap())
                     );
                 }

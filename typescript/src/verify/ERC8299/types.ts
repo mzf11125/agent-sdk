@@ -13,6 +13,7 @@ export interface WyriweAttestation {
   sanitizationPipelineHash: Hex
   inputHash: Hex
   outputHash: Hex
+  commitmentHash: Hex
   timestamp: bigint
 }
 
